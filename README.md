@@ -4,8 +4,6 @@
 
 **Tableau de bord interactif des indicateurs macroéconomiques mondiaux**
 
-<img width="1432" height="860" alt="image" src="https://github.com/user-attachments/assets/5a4d8fa8-efd2-4976-a4cc-23407e67345b" />
-
 
 [![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
@@ -16,31 +14,35 @@
 
 <br/>
 
-> Projet en deux parties : une **interface web interactive** (HTML/CSS/JS) et un **pipeline de données** (Python + SQLite + Pandas + Matplotlib).
+<img width="1432" height="860" alt="image" src="https://github.com/user-attachments/assets/5a4d8fa8-efd2-4976-a4cc-23407e67345b" />
+
+
+> Projet en deux parties : une **interface web interactive** (HTML/CSS/JS) et un **pipeline de données**
+ (Python + SQLite + Pandas + Matplotlib).
 > 20 pays · 4 régions · séries historiques 2000–2024.
 
 </div>
 
 ---
 
-## ✨ Fonctionnalités
+##  Fonctionnalités
 
 ### Interface web (`dashboard.html`)
-- 🗺️ **Filtrage par région** — Toutes / Europe / Asie / Amériques / Afrique
-- 📊 **4 KPI dynamiques** — PIB, chômage, inflation, commerce mondial
-- 📑 **4 onglets interactifs** :
+-  **Filtrage par région** — Toutes / Europe / Asie / Amériques / Afrique
+-  **4 KPI dynamiques** — PIB, chômage, inflation, commerce mondial
+-  **4 onglets interactifs** :
   - *Vue générale* — barres régionales, camembert sectoriel, classement top 10
   - *Évolution* — courbes historiques PIB 2000–2024, macro-indicateurs
   - *Comparaison* — chômage/inflation par région, scatter PIB/hab vs IDH
   - *Code SQL/Python* — requêtes et pipeline mis en avant
-- 🌙 **Dark mode** automatique (CSS `prefers-color-scheme`)
-- 📦 **Zéro dépendance** — une seule ouverture de fichier dans le navigateur
+-  **Dark mode** automatique (CSS `prefers-color-scheme`)
+-  **Zéro dépendance** — une seule ouverture de fichier dans le navigateur
 
 ### Pipeline Python (`setup_database.py` + `analyse.py`)
-- 🗄️ **Base SQLite** avec 4 tables relationnelles
-- 🔍 **5 requêtes SQL** via `pandas.read_sql_query()`
-- 📈 **Corrélation de Pearson** PIB/habitant ~ IDH (r = 0.747)
-- 🖼️ **Export PNG** — 4 graphiques Matplotlib en une figure
+-  **Base SQLite** avec 4 tables relationnelles
+-  **5 requêtes SQL** via `pandas.read_sql_query()`
+-  **Corrélation de Pearson** PIB/habitant ~ IDH (r = 0.747)
+-  **Export PNG** — 4 graphiques Matplotlib en une figure
 
 ---
 
