@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Économie Mondiale</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:  #E8501A;
+      --accent2: #2563EB;
+      --gold:    #D97706;
+      --green:   #059669;
+      --bg:      #F8F7F4;
+      --surface: #FFFFFF;
+      --surface2:#F1EFE8;
+      --border:  rgba(0,0,0,0.10);
+      --text:    #1A1A18;
+      --muted:   #6B6B66;
+      --mono:    'IBM Plex Mono', monospace;
+      --head:    'Syne', sans-serif;
+      --radius:  10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:      #0E0E0C;
+        --surface: #1A1A18;
+        --surface2:#242420;
+        --border:  rgba(255,255,255,0.10);
+        --text:    #F0EEE8;
+        --muted:   #9A9A94;
+      }
+    }
+
+    body {
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .db-header {
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .db-title { font-family: var(--head); font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .db-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .badge-sql {
+      background: #111; color: #7EE7AC;
+      font-family: var(--mono); font-size: 10px;
+      padding: 5px 12px; border-radius: 4px;
+      border: 0.5px solid #333; white-space: nowrap;
+    }
+
+    /* ── Filtres région ── */
+    .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+    .filter-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .region-btn {
+      font-family: var(--mono); font-size: 11px;
+      padding: 5px 14px; border: 0.5px solid var(--border);
+      background: none; color: var(--muted); cursor: pointer;
+      border-radius: 4px; transition: all 0.12s;
+    }
+    .region-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .region-btn:hover:not(.active) { border-color: var(--text); color: var(--text); }
+
+    /* ── KPI cards ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .kpi-card {
+      background: var(--surface2); border-radius: var(--radius); padding: 16px 18px;
+      position: relative; overflow: hidden;
+    }
+    .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .kpi-card.k1::before { background: var(--accent); }
+    .kpi-card.k2::before { background: var(--accent2); }
+    .kpi-card.k3::before { background: var(--gold); }
+    .kpi-card.k4::before { background: var(--green); }
+    .kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+    .kpi-value { font-family: var(--head); font-size: 26px; font-weight: 800; line-height: 1; }
+    .kpi-delta { font-size: 10px; margin-top: 6px; }
+    .kpi-delta.pos { color: var(--green); }
+    .kpi-delta.neg { color: #DC2626; }
+
+    /* ── Tabs ── */
+    .tab-bar { display: flex; border-bottom: 0.5px solid var(--border); margin-bottom: 24px; gap: 0; }
+    .tab {
+      font-family: var(--mono); font-size: 11px; font-weight: 500;
+      padding: 10px 18px; cursor: pointer; border: none; background: none;
+      color: var(--muted); border-bottom: 2px solid transparent;
+      letter-spacing: 0.04em; transition: color 0.15s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Chart cards ── */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .chart-card {
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-title { font-family: var(--head); font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .chart-meta  { font-size: 10px; color: var(--muted); margin-bottom: 14px; letter-spacing: 0.03em; }
+
+    /* ── Legend ── */
+    .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 11px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── Ranking table ── */
+    .table-wrap { overflow-x: auto; }
+    table.ranking { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.ranking th {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); padding: 8px 10px;
+      border-bottom: 0.5px solid var(--border); text-align: left;
+    }
+    table.ranking td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); }
+    table.ranking tr:last-child td { border-bottom: none; }
+    table.ranking tr:hover td { background: var(--surface2); }
+    .rank-num { color: var(--muted); }
+    .mini-bar { height: 6px; border-radius: 3px; background: var(--accent2); }
+
+    /* ── Code panels ── */
+    .section-title {
+      font-family: var(--head); font-size: 14px; font-weight: 600;
+      margin: 24px 0 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+
+    .sql-panel {
+      background: #0D1117; color: #C9D1D9; font-family: var(--mono);
+      font-size: 12px; border-radius: var(--radius); padding: 16px 20px;
+      line-height: 1.9; border: 0.5px solid #30363D;
+    }
+    .py-panel {
+      background: #1E1E2E; color: #CDD6F4; font-family: var(--mono);
+      font-size: 12px; border-radius: var(--radius); padding: 16px 20px;
+      line-height: 1.9; border: 0.5px solid #313244;
+    }
+    .sql-kw { color: #FF7B72; } .sql-fn { color: #D2A8FF; }
+    .sql-tbl { color: #79C0FF; } .sql-str { color: #A5D6FF; }
+    .sql-cmt { color: #8B949E; font-style: italic; } .sql-num { color: #FFA657; }
+    .py-kw  { color: #CBA6F7; } .py-fn  { color: #89B4FA; }
+    .py-str { color: #A6E3A1; } .py-cmt { color: #6C7086; font-style: italic; }
+    .py-num { color: #FAB387; }
+
+    /* ── Source note ── */
+    .source-note {
+      font-size: 10px; color: var(--muted);
+      border-top: 0.5px solid var(--border);
+      padding-top: 14px; margin-top: 24px; line-height: 1.8;
+    }
+
+    @media (max-width: 620px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .chart-card.full { grid-column: 1; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .tab { padding: 10px 10px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="db-header">
+    <div>
+      <h1 class="db-title">Dashboard Économie Mondiale</h1>
+      <p class="db-sub">Indicateurs macroéconomiques · données interactives 2024 - Réalisé par ANTON NELCON Steve</p>
+    </div>
+  </div>
+
+  <!-- FILTRES -->
+  <div class="filter-row">
+    <span class="filter-label">Région :</span>
+    <button class="region-btn active" onclick="filterRegion('all', this)">Toutes</button>
+    <button class="region-btn" onclick="filterRegion('europe', this)">Europe</button>
+    <button class="region-btn" onclick="filterRegion('asie', this)">Asie</button>
+    <button class="region-btn" onclick="filterRegion('ameriques', this)">Amériques</button>
+    <button class="region-btn" onclick="filterRegion('afrique', this)">Afrique</button>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card k1">
+      <div class="kpi-label">PIB mondial</div>
+      <div class="kpi-value" id="kpi-pib">105T$</div>
+      <div class="kpi-delta pos" id="kpi-pib-delta">▲ +3.2% vs 2023</div>
+    </div>
+    <div class="kpi-card k2">
+      <div class="kpi-label">Chômage moyen</div>
+      <div class="kpi-value" id="kpi-chom">6.1%</div>
+      <div class="kpi-delta neg" id="kpi-chom-delta">▲ +0.3pp vs 2023</div>
+    </div>
+    <div class="kpi-card k3">
+      <div class="kpi-label">Inflation moyenne</div>
+      <div class="kpi-value" id="kpi-infl">4.8%</div>
+      <div class="kpi-delta pos" id="kpi-infl-delta">▼ −2.1pp vs 2022</div>
+    </div>
+    <div class="kpi-card k4">
+      <div class="kpi-label">Commerce mondial</div>
+      <div class="kpi-value" id="kpi-trade">32T$</div>
+      <div class="kpi-delta pos" id="kpi-trade-delta">▲ +1.8% vs 2023</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab active" onclick="showTab('overview', this)">Vue générale</button>
+    <button class="tab" onclick="showTab('evolution', this)">Évolution</button>
+    <button class="tab" onclick="showTab('comparaison', this)">Comparaison</button>
+  </div>
+
+  <!-- TAB : VUE GÉNÉRALE -->
+  <div id="tab-overview" class="tab-content active">
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">PIB par région (Md$)</div>
+        <div class="chart-meta">SELECT region, SUM(pib) FROM economies GROUP BY region</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#E8501A;"></span>Asie</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Amériques</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#D97706;"></span>Europe</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>Afrique</span>
+        </div>
+        <div style="position:relative;width:100%;height:220px;">
+          <canvas id="chart-pib" role="img" aria-label="PIB par région">PIB: Asie 42T$, Amériques 32T$, Europe 24T$, Afrique 7T$.</canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Répartition sectorielle mondiale</div>
+        <div class="chart-meta">SELECT secteur, AVG(part_pib) FROM secteurs GROUP BY secteur</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Services 65%</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#E8501A;"></span>Industrie 27%</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>Agriculture 8%</span>
+        </div>
+        <div style="position:relative;width:100%;height:220px;">
+          <canvas id="chart-secteur" role="img" aria-label="Répartition sectorielle">Services 65%, Industrie 27%, Agriculture 8%.</canvas>
+        </div>
+      </div>
+
+      <div class="chart-card full">
+        <div class="chart-title">Classement PIB par pays — Top 15</div>
+        <div class="chart-meta"></div>
+        <div class="table-wrap">
+          <table class="ranking">
+            <thead>
+              <tr>
+                <th>#</th><th>Pays</th><th>Région</th>
+                <th>PIB (Md$)</th><th>Croissance</th><th>Part mondiale</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB : ÉVOLUTION -->
+  <div id="tab-evolution" class="tab-content">
+    <div class="chart-card" style="margin-bottom:18px;">
+      <div class="chart-title">Évolution du PIB mondial (2000–2024)</div>
+      <div class="chart-meta">SELECT annee, SUM(pib) FROM economies_historiques GROUP BY annee ORDER BY annee</div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#555;"></span>Monde</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Asie</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#D97706;"></span>Europe</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#E8501A;"></span>Amériques</span>
+      </div>
+      <div style="position:relative;width:100%;height:280px;">
+        <canvas id="chart-evo" role="img" aria-label="Évolution PIB mondial 2000-2024">PIB mondial: 33T$ (2000) → 105T$ (2024).</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Évolution du chômage et de l'inflation (%)</div>
+      <div class="chart-meta">SELECT annee, AVG(chomage), AVG(inflation) FROM indicateurs GROUP BY annee ORDER BY annee</div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#E8501A;"></span>Inflation</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Chômage</span>
+      </div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="chart-macro" role="img" aria-label="Chômage et inflation 2010-2024">Chômage ~6%, inflation variable 2-9%.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB : COMPARAISON -->
+  <div id="tab-comparaison" class="tab-content">
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Chômage par région (%)</div>
+        <div class="chart-meta">SELECT region, AVG(chomage) FROM indicateurs GROUP BY region</div>
+        <div style="position:relative;width:100%;height:240px;">
+          <canvas id="chart-chom" role="img" aria-label="Chômage par région">Afrique 14%, Amériques 6.5%, Europe 6.2%, Asie 4.1%.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Inflation par région (%)</div>
+        <div class="chart-meta">SELECT region, AVG(inflation) FROM indicateurs GROUP BY region</div>
+        <div style="position:relative;width:100%;height:240px;">
+          <canvas id="chart-infl" role="img" aria-label="Inflation par région">Afrique 9.2%, Amériques 5.8%, Asie 3.9%, Europe 3.2%.</canvas>
+        </div>
+      </div>
+      <div class="chart-card full">
+        <div class="chart-title">PIB / habitant vs Indice de Développement Humain (IDH)</div>
+        <div class="chart-meta">SELECT pays, pib_hab, idh, region FROM economies WHERE annee = 2024</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#E8501A;"></span>Amériques</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Europe</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#D97706;"></span>Asie</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>Afrique</span>
+        </div>
+        <div style="position:relative;width:100%;height:300px;">
+          <canvas id="chart-scatter" role="img" aria-label="PIB/hab vs IDH scatter">Corrélation positive entre PIB/hab et IDH.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+ 
+
+  <p class="source-note">
+    Sources : FMI, Banque Mondiale, OCDE, Our World in Data (2024) — Données illustratives.<br>
+    Stack : SQLite3 · Pandas · NumPy · Chart.js 4.4
+  </p>
+
+</div><!-- /container -->
+
+<script>
+/* ═══════════════════════════════════════════
+   DONNÉES
+═══════════════════════════════════════════ */
+const PAYS = [
+  { name:'États-Unis',  region:'ameriques', pib:27400, croissance:2.5,  part:26.1, idh:0.926, pib_hab:82000, chomage:3.7,  inflation:3.4  },
+  { name:'Chine',       region:'asie',      pib:17700, croissance:5.2,  part:16.9, idh:0.788, pib_hab:12600, chomage:5.2,  inflation:0.7  },
+  { name:'Allemagne',   region:'europe',    pib:4500,  croissance:0.2,  part:4.3,  idh:0.942, pib_hab:54000, chomage:5.6,  inflation:5.9  },
+  { name:'Japon',       region:'asie',      pib:4200,  croissance:1.9,  part:4.0,  idh:0.920, pib_hab:33700, chomage:2.6,  inflation:3.2  },
+  { name:'Inde',        region:'asie',      pib:3700,  croissance:7.8,  part:3.5,  idh:0.644, pib_hab:2600,  chomage:7.9,  inflation:5.4  },
+  { name:'Royaume-Uni', region:'europe',    pib:3100,  croissance:0.1,  part:3.0,  idh:0.940, pib_hab:46000, chomage:4.3,  inflation:6.7  },
+  { name:'France',      region:'europe',    pib:3000,  croissance:0.7,  part:2.9,  idh:0.910, pib_hab:43000, chomage:7.3,  inflation:5.7  },
+  { name:'Brésil',      region:'ameriques', pib:2100,  croissance:3.1,  part:2.0,  idh:0.760, pib_hab:9900,  chomage:8.1,  inflation:4.6  },
+  { name:'Canada',      region:'ameriques', pib:2100,  croissance:1.1,  part:2.0,  idh:0.936, pib_hab:54000, chomage:5.4,  inflation:3.9  },
+  { name:'Nigeria',     region:'afrique',   pib:477,   croissance:3.3,  part:0.5,  idh:0.535, pib_hab:2200,  chomage:5.0,  inflation:24.0 },
+  { name:'Corée du Sud',region:'asie',      pib:1700,  croissance:2.5,  part:1.6,  idh:0.929, pib_hab:33000, chomage:2.8,  inflation:3.6  },
+  { name:'Italie',      region:'europe',    pib:2100,  croissance:0.9,  part:2.0,  idh:0.895, pib_hab:35600, chomage:6.7,  inflation:5.9  },
+  { name:'Mexique',     region:'ameriques', pib:1320,  croissance:3.2,  part:1.3,  idh:0.760, pib_hab:10200, chomage:2.9,  inflation:5.5  },
+  { name:'Afrique du S.',region:'afrique',  pib:374,   croissance:0.6,  part:0.4,  idh:0.713, pib_hab:6200,  chomage:32.0, inflation:6.0  },
+  { name:'Éthiopie',    region:'afrique',   pib:126,   croissance:7.6,  part:0.1,  idh:0.492, pib_hab:1100,  chomage:3.2,  inflation:28.0 },
+];
+
+const REGIONS = {
+  all:      { pib:105000, chom:6.1,  infl:4.8,  trade:32000, pibD:'+3.2%', chomD:'+0.3pp', inflD:'−2.1pp', tradeD:'+1.8%', chomNeg:true, inflPos:true },
+  europe:   { pib:24000,  chom:6.2,  infl:3.2,  trade:9200,  pibD:'+0.5%', chomD:'+0.1pp', inflD:'−4.1pp', tradeD:'+0.9%', chomNeg:true, inflPos:true },
+  asie:     { pib:42000,  chom:4.1,  infl:3.9,  trade:14000, pibD:'+5.1%', chomD:'−0.2pp', inflD:'−1.8pp', tradeD:'+3.1%', chomNeg:false,inflPos:true },
+  ameriques:{ pib:32000,  chom:6.5,  infl:5.8,  trade:7600,  pibD:'+2.3%', chomD:'+0.4pp', inflD:'−2.3pp', tradeD:'+1.2%', chomNeg:true, inflPos:true },
+  afrique:  { pib:7000,   chom:14.0, infl:9.2,  trade:1200,  pibD:'+3.8%', chomD:'+0.5pp', inflD:'+1.1pp', tradeD:'+2.0%', chomNeg:true, inflPos:false},
+};
+
+/* ═══════════════════════════════════════════
+   UTILITAIRES
+═══════════════════════════════════════════ */
+function fmt(n) { return n >= 1000 ? (n/1000).toFixed(0)+'T$' : n+'Md$'; }
+
+let CHARTS = {};
+let CURRENT = 'all';
+
+/* ═══════════════════════════════════════════
+   FILTRAGE RÉGION
+═══════════════════════════════════════════ */
+function filterRegion(region, btn) {
+  document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  CURRENT = region;
+  const d = REGIONS[region];
+
+  document.getElementById('kpi-pib').textContent      = fmt(d.pib);
+  document.getElementById('kpi-pib-delta').textContent = '▲ ' + d.pibD + ' vs 2023';
+  document.getElementById('kpi-chom').textContent      = d.chom + '%';
+  document.getElementById('kpi-chom-delta').textContent= (d.chomNeg ? '▲' : '▼') + ' ' + d.chomD + ' vs 2023';
+  document.getElementById('kpi-chom-delta').className  = 'kpi-delta ' + (d.chomNeg ? 'neg' : 'pos');
+  document.getElementById('kpi-infl').textContent      = d.infl + '%';
+  document.getElementById('kpi-infl-delta').textContent= (d.inflPos ? '▼' : '▲') + ' ' + d.inflD + ' vs 2022';
+  document.getElementById('kpi-infl-delta').className  = 'kpi-delta ' + (d.inflPos ? 'pos' : 'neg');
+  document.getElementById('kpi-trade').textContent     = fmt(d.trade);
+
+  updateRanking(region);
+}
+
+/* ═══════════════════════════════════════════
+   TABLEAU CLASSEMENT
+═══════════════════════════════════════════ */
+function updateRanking(region) {
+  const list    = region === 'all' ? PAYS : PAYS.filter(p => p.region === region);
+  const sorted  = [...list].sort((a,b) => b.pib - a.pib);
+  const maxPib  = sorted[0]?.pib || 1;
+  document.getElementById('ranking-body').innerHTML = sorted.map((p, i) => `
+    <tr>
+      <td class="rank-num">${i+1}</td>
+      <td style="font-weight:500;">${p.name}</td>
+      <td style="color:var(--muted);font-size:11px;">${p.region}</td>
+      <td>${p.pib.toLocaleString()} Md$</td>
+      <td style="color:${p.croissance>=3?'var(--green)':p.croissance>=1?'var(--text)':'#DC2626'}">
+        ${p.croissance>0?'▲':'▼'} ${p.croissance}%
+      </td>
+      <td><div class="mini-bar" style="width:${Math.round(p.pib/maxPib*110)}px;"></div></td>
+    </tr>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   ONGLETS
+═══════════════════════════════════════════ */
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if (id === 'evolution')   setTimeout(initEvoCharts, 50);
+  if (id === 'comparaison') setTimeout(initCompareCharts, 50);
+}
+
+/* ═══════════════════════════════════════════
+   GRAPHIQUES — VUE GÉNÉRALE
+═══════════════════════════════════════════ */
+function initOverviewCharts() {
+  if (CHARTS.pib) return;
+  CHARTS.pib = new Chart(document.getElementById('chart-pib'), {
+    type: 'bar',
+    data: {
+      labels: ['Asie','Amériques','Europe','Afrique'],
+      datasets: [{ label:'PIB (Md$)', data:[42000,32000,24000,7000],
+        backgroundColor:['#E8501A','#2563EB','#D97706','#059669'],
+        borderRadius:5, borderSkipped:false }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ grid:{color:'rgba(128,128,128,0.1)'}, ticks:{callback:v=>v/1000+'T$',font:{size:10}} },
+        x:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+
+  CHARTS.secteur = new Chart(document.getElementById('chart-secteur'), {
+    type:'doughnut',
+    data:{
+      labels:['Services','Industrie','Agriculture'],
+      datasets:[{ data:[65,27,8], backgroundColor:['#2563EB','#E8501A','#059669'],
+        hoverOffset:6, borderWidth:2, borderColor:'var(--surface)' }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'60%',
+      plugins:{ legend:{display:false} } }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   GRAPHIQUES — ÉVOLUTION
+═══════════════════════════════════════════ */
+function initEvoCharts() {
+  if (CHARTS.evo) return;
+  const years = [2000,2004,2008,2012,2016,2018,2020,2022,2024];
+  CHARTS.evo = new Chart(document.getElementById('chart-evo'), {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[
+        { label:'Monde',    data:[33,42,62,75,78,86,85,102,105], borderColor:'#555', backgroundColor:'rgba(80,80,80,0.07)', fill:true, tension:0.3, borderWidth:2 },
+        { label:'Asie',     data:[8,13,21,28,32,37,36,41,42],   borderColor:'#2563EB', fill:false, tension:0.3, borderWidth:2 },
+        { label:'Europe',   data:[9,13,18,18,18,19,17,23,24],   borderColor:'#D97706', fill:false, tension:0.3, borderWidth:2, borderDash:[5,5] },
+        { label:'Amériques',data:[13,16,19,22,23,24,24,30,32],  borderColor:'#E8501A', fill:false, tension:0.3, borderWidth:2, borderDash:[2,4] },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{ ticks:{callback:v=>v+'T$',font:{size:10}}, grid:{color:'rgba(128,128,128,0.1)'} },
+        x:{ grid:{display:false}, ticks:{font:{size:10}} }
+      }
+    }
+  });
+
+  const years2 = [2010,2012,2014,2016,2018,2020,2022,2024];
+  CHARTS.macro = new Chart(document.getElementById('chart-macro'), {
+    type:'line',
+    data:{
+      labels:years2,
+      datasets:[
+        { label:'Inflation', data:[3.7,4.1,3.5,3.2,3.6,3.2,8.7,4.8], borderColor:'#E8501A', fill:false, tension:0.3, borderWidth:2 },
+        { label:'Chômage',   data:[6.1,6.0,5.9,5.8,5.4,6.5,5.9,6.1], borderColor:'#2563EB', fill:false, tension:0.3, borderWidth:2, borderDash:[5,5] },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{ ticks:{callback:v=>v+'%',font:{size:10}}, grid:{color:'rgba(128,128,128,0.1)'} },
+        x:{ grid:{display:false}, ticks:{font:{size:10}} }
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   GRAPHIQUES — COMPARAISON
+═══════════════════════════════════════════ */
+function initCompareCharts() {
+  if (CHARTS.chom) return;
+  const regions = ['Afrique','Amériques','Europe','Asie'];
+  const colors  = ['#059669','#2563EB','#D97706','#E8501A'];
+
+  CHARTS.chom = new Chart(document.getElementById('chart-chom'), {
+    type:'bar',
+    data:{ labels:regions, datasets:[{ label:'Chômage (%)', data:[14.0,6.5,6.2,4.1],
+      backgroundColor:colors, borderRadius:4, borderSkipped:false }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(128,128,128,0.1)'}},
+               y:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+
+  CHARTS.infl = new Chart(document.getElementById('chart-infl'), {
+    type:'bar',
+    data:{ labels:regions, datasets:[{ label:'Inflation (%)', data:[9.2,5.8,3.2,3.9],
+      backgroundColor:colors, borderRadius:4, borderSkipped:false }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(128,128,128,0.1)'}},
+               y:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+
+  const scatterColors = { ameriques:'#E8501A', europe:'#2563EB', asie:'#D97706', afrique:'#059669' };
+  CHARTS.scatter = new Chart(document.getElementById('chart-scatter'), {
+    type:'scatter',
+    data:{
+      datasets: ['ameriques','europe','asie','afrique'].map(r => ({
+        label: r,
+        data: PAYS.filter(p => p.region === r).map(p => ({ x: p.pib_hab/1000, y: p.idh })),
+        backgroundColor: scatterColors[r], pointRadius:9, pointHoverRadius:12
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{
+        label: ctx => {
+          const p = PAYS.filter(d => d.region === ctx.dataset.label)[ctx.dataIndex];
+          return p ? `${p.name} — ${p.pib_hab.toLocaleString()}$/hab · IDH ${p.idh}` : '';
+        }
+      }}},
+      scales:{
+        x:{ title:{display:true, text:'PIB/hab (k$)', font:{size:11}}, min:-5, max:100,
+            ticks:{font:{size:10}}, grid:{color:'rgba(128,128,128,0.1)'} },
+        y:{ title:{display:true, text:'IDH', font:{size:11}}, min:0.45, max:1.0,
+            ticks:{font:{size:10}}, grid:{color:'rgba(128,128,128,0.1)'} }
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+updateRanking('all');
+setTimeout(initOverviewCharts, 100);
+</script>
+</body>
+</html>
