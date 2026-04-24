@@ -24,7 +24,11 @@
 </div>
 
 ---
-https://an-steve.github.io/Dashboard-conomie-Mondiale/
+##  Démo en direct
+
+👉 **[Cliquez ici pour voir le Dashboard en ligne](https://an-steve.github.io/Dashboard-Economie-Mondiale/)**
+
+---
 ##  Fonctionnalités
 
 ### Interface web (`dashboard.html`)
