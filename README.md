@@ -244,5 +244,5 @@ Ce projet est distribué sous licence **MIT** — libre d'utilisation, modificat
 ---
 
 <div align="center">
-  Réalisé avec Python · SQLite · Pandas · Matplotlib · Chart.js
+  Réalisé par ANTON NELCON Steve
 </div>
